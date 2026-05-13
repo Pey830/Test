@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AvatarForge — 3D Charakter Designer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0f;
+    --bg2: #12121a;
+    --bg3: #1a1a26;
+    --accent: #7c6fff;
+    --accent2: #ff6b9d;
+    --accent3: #00e5cc;
+    --text: #f0eeff;
+    --text2: #9990cc;
+    --border: rgba(124,111,255,0.2);
+    --glow: 0 0 30px rgba(124,111,255,0.3);
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* HEADER */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 32px;
+    background: rgba(10,10,15,0.95);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(20px);
+    z-index: 100;
+    flex-shrink: 0;
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: -0.5px;
+  }
+
+  .logo span {
+    font-weight: 400;
+    -webkit-text-fill-color: var(--text2);
+    font-size: 14px;
+    margin-left: 8px;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .btn {
+    padding: 10px 20px;
+    border-radius: 10px;
+    border: none;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-ghost {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text2);
+  }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--text); }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: white;
+    box-shadow: 0 4px 20px rgba(124,111,255,0.4);
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 28px rgba(124,111,255,0.55); }
+
+  /* MAIN LAYOUT */
+  .main {
+    display: grid;
+    grid-template-columns: 260px 1fr 280px;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  /* SIDEBAR LEFT */
+  .sidebar {
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .sidebar-header {
+    padding: 20px 20px 12px;
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    color: var(--text2);
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nav-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nav-tab {
+    padding: 9px 6px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text2);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+  }
+
+  .nav-tab:hover { background: var(--bg3); color: var(--text); }
+  .nav-tab.active {
+    background: rgba(124,111,255,0.15);
+    border-color: rgba(124,111,255,0.4);
+    color: var(--accent);
+  }
+
+  .category-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 12px;
+  }
+
+  .category-list::-webkit-scrollbar { width: 4px; }
+  .category-list::-webkit-scrollbar-track { background: transparent; }
+  .category-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  .cat-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    margin-bottom: 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: 1px solid transparent;
+  }
+
+  .cat-item:hover { background: var(--bg3); }
+  .cat-item.active {
+    background: rgba(124,111,255,0.1);
+    border-color: rgba(124,111,255,0.25);
+  }
+
+  .cat-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  .cat-icon.purple { background: rgba(124,111,255,0.2); }
+  .cat-icon.pink   { background: rgba(255,107,157,0.2); }
+  .cat-icon.teal   { background: rgba(0,229,204,0.2); }
+  .cat-icon.amber  { background: rgba(255,180,50,0.2); }
+
+  .cat-label { font-size: 13px; font-weight: 500; color: var(--text); }
+  .cat-sub   { font-size: 11px; color: var(--text2); margin-top: 2px; }
+
+  /* CENTER — AVATAR VIEWER */
+  .center {
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    background: var(--bg);
+    overflow: hidden;
+  }
+
+  .avatar-stage {
+    flex: 1;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Animated bg grid */
+  .bg-grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(124,111,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(124,111,255,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    animation: gridMove 20s linear infinite;
+  }
+  @keyframes gridMove { to { background-position: 40px 40px; } }
+
+  .bg-glow {
+    position: absolute;
+    width: 600px;
+    height: 600px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(124,111,255,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  /* RPM iframe wrapper */
+  .rpm-wrapper {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    z-index: 10;
+  }
+
+  #rpm-frame {
+    width: 100%;
+    height: 100%;
+    border: none;
+    display: block;
+  }
+
+  /* Loading screen */
+  .loading-screen {
+    position: absolute;
+    inset: 0;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    z-index: 20;
+    transition: opacity 0.5s, visibility 0.5s;
+  }
+
+  .loading-screen.hidden { opacity: 0; visibility: hidden; }
+
+  .spinner {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    animation: spin 1s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loading-text {
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    color: var(--text2);
+  }
+
+  .loading-sub {
+    font-size: 13px;
+    color: var(--text2);
+    opacity: 0.6;
+    text-align: center;
+    max-width: 280px;
+    line-height: 1.6;
+  }
+
+  /* Bottom controls */
+  .stage-controls {
+    position: absolute;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 8px;
+    z-index: 30;
+    background: rgba(10,10,15,0.8);
+    padding: 8px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    backdrop-filter: blur(20px);
+  }
+
+  .ctrl-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text2);
+    font-size: 16px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .ctrl-btn:hover { background: var(--bg3); color: var(--text); border-color: var(--accent); }
+
+  /* RIGHT SIDEBAR */
+  .sidebar-right {
+    background: var(--bg2);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .panel-section {
+    padding: 18px 18px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .panel-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    color: var(--text2);
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+
+  /* Export options */
+  .export-options {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .export-btn {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: left;
+  }
+  .export-btn:hover { background: var(--bg3); border-color: var(--accent); }
+
+  .export-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+
+  .export-label { font-size: 13px; font-weight: 500; }
+  .export-sub   { font-size: 11px; color: var(--text2); margin-top: 2px; }
+
+  /* Style presets */
+  .style-presets {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .preset-card {
+    padding: 14px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: transparent;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+  }
+  .preset-card:hover { background: var(--bg3); border-color: var(--accent); }
+  .preset-card.active { background: rgba(124,111,255,0.12); border-color: var(--accent); }
+
+  .preset-emoji { font-size: 22px; display: block; margin-bottom: 6px; }
+  .preset-name { font-size: 12px; font-weight: 500; color: var(--text); }
+
+  /* Avatar URL display */
+  .url-display {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-family: monospace;
+    font-size: 11px;
+    color: var(--text2);
+    word-break: break-all;
+    line-height: 1.5;
+    flex: 1;
+    overflow-y: auto;
+  }
+
+  .url-display.has-url { color: var(--accent3); }
+
+  .avatar-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: rgba(0,229,204,0.08);
+    border: 1px solid rgba(0,229,204,0.2);
+    font-size: 12px;
+    color: var(--accent3);
+    margin-bottom: 10px;
+  }
+
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent3);
+    animation: pulse 2s infinite;
+    flex-shrink: 0;
+  }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+  /* Tip */
+  .tip-card {
+    margin: 14px 18px;
+    padding: 12px 14px;
+    background: rgba(124,111,255,0.07);
+    border: 1px solid rgba(124,111,255,0.2);
+    border-radius: 10px;
+    font-size: 12px;
+    color: var(--text2);
+    line-height: 1.6;
+  }
+
+  .tip-title {
+    font-weight: 600;
+    color: var(--accent);
+    margin-bottom: 4px;
+    font-size: 12px;
+  }
+
+  /* Scrollable area */
+  .scroll-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px 18px;
+  }
+  .scroll-area::-webkit-scrollbar { width: 4px; }
+  .scroll-area::-webkit-scrollbar-track { background: transparent; }
+  .scroll-area::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  /* RPM link style card */
+  .rpm-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 20px;
+    font-size: 11px;
+    color: var(--text2);
+  }
+
+  .rpm-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+
+  /* Copy feedback */
+  .copy-feedback {
+    position: fixed;
+    bottom: 40px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--accent);
+    color: white;
+    padding: 10px 22px;
+    border-radius: 100px;
+    font-size: 13px;
+    font-weight: 500;
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+    z-index: 999;
+  }
+  .copy-feedback.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<header>
+  <div style="display:flex;align-items:center;gap:16px">
+    <div class="logo">AvatarForge <span>3D Designer</span></div>
+    <div class="rpm-badge"><div class="rpm-dot"></div> Powered by Ready Player Me</div>
+  </div>
+  <div class="header-actions">
+    <button class="btn btn-ghost" onclick="resetAvatar()">↺ Neu starten</button>
+    <button class="btn btn-primary" onclick="exportAvatar()">↓ Avatar exportieren</button>
+  </div>
+</header>
+
+<div class="main">
+
+  <!-- LEFT SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-header">Kategorien</div>
+    <div class="nav-tabs">
+      <button class="nav-tab active" onclick="switchTab(this,'full')">Vollbild</button>
+      <button class="nav-tab" onclick="switchTab(this,'half')">Halbfigur</button>
+    </div>
+    <div class="category-list">
+
+      <div class="cat-item active" onclick="selectCat(this)">
+        <div class="cat-icon purple">👤</div>
+        <div>
+          <div class="cat-label">Gesicht & Haut</div>
+          <div class="cat-sub">Form, Farbe, Details</div>
+        </div>
+      </div>
+
+      <div class="cat-item" onclick="selectCat(this)">
+        <div class="cat-icon amber">💇</div>
+        <div>
+          <div class="cat-label">Haare & Frisur</div>
+          <div class="cat-sub">Stil, Farbe, Länge</div>
+        </div>
+      </div>
+
+      <div class="cat-item" onclick="selectCat(this)">
+        <div class="cat-icon pink">👁️</div>
+        <div>
+          <div class="cat-label">Augen & Augenbrauen</div>
+          <div class="cat-sub">Farbe, Form</div>
+        </div>
+      </div>
+
+      <div class="cat-item" onclick="selectCat(this)">
+        <div class="cat-icon teal">👕</div>
+        <div>
+          <div class="cat-label">Outfit & Kleidung</div>
+          <div class="cat-sub">Tops, Hosen, Schuhe</div>
+        </div>
+      </div>
+
+      <div class="cat-item" onclick="selectCat(this)">
+        <div class="cat-icon purple">💍</div>
+        <div>
+          <div class="cat-label">Accessoires</div>
+          <div class="cat-sub">Schmuck, Brillen, Hüte</div>
+        </div>
+      </div>
+
+      <div class="cat-item" onclick="selectCat(this)">
+        <div class="cat-icon pink">💅</div>
+        <div>
+          <div class="cat-label">Make-up & Tattoos</div>
+          <div class="cat-sub">Lippenstift, Lidschatten</div>
+        </div>
+      </div>
+
+      <div class="cat-item" onclick="selectCat(this)">
+        <div class="cat-icon amber">🎭</div>
+        <div>
+          <div class="cat-label">Körperform</div>
+          <div class="cat-sub">Statur, Proportionen</div>
+        </div>
+      </div>
+
+      <div class="cat-item" onclick="selectCat(this)">
+        <div class="cat-icon teal">🌍</div>
+        <div>
+          <div class="cat-label">Ethnie & Merkmale</div>
+          <div class="cat-sub">Bartstoppeln, Sommersprossen</div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="tip-card">
+      <div class="tip-title">💡 Tipp</div>
+      Alle Änderungen werden automatisch gespeichert. Du kannst deinen Avatar als GLB-Datei oder als Link exportieren.
+    </div>
+  </div>
+
+  <!-- CENTER -->
+  <div class="center">
+    <div class="avatar-stage">
+      <div class="bg-grid"></div>
+      <div class="bg-glow"></div>
+
+      <div class="loading-screen" id="loadingScreen">
+        <div class="spinner"></div>
+        <div class="loading-text">3D Studio wird geladen…</div>
+        <div class="loading-sub">Ready Player Me wird initialisiert. Bitte warte einen Moment.</div>
+      </div>
+
+      <div class="rpm-wrapper">
+        <iframe
+          id="rpm-frame"
+          src="https://demo.readyplayer.me/avatar?frameApi&clearCache"
+          allow="camera *; microphone *; clipboard-write"
+          sandbox="allow-same-origin allow-scripts allow-popups allow-forms allow-top-navigation"
+          title="Ready Player Me 3D Avatar Creator"
+        ></iframe>
+      </div>
+    </div>
+
+    <div class="stage-controls">
+      <button class="ctrl-btn" title="Drehen" onclick="postMsg('rotate')">⟳</button>
+      <button class="ctrl-btn" title="Zoom In" onclick="postMsg('zoomIn')">+</button>
+      <button class="ctrl-btn" title="Zoom Out" onclick="postMsg('zoomOut')">−</button>
+      <button class="ctrl-btn" title="Pose" onclick="postMsg('pose')">🧍</button>
+      <button class="ctrl-btn" title="Animieren" onclick="postMsg('animate')">▶</button>
+      <button class="ctrl-btn" title="Screenshot" onclick="screenshot()">📷</button>
+    </div>
+  </div>
+
+  <!-- RIGHT SIDEBAR -->
+  <div class="sidebar-right">
+
+    <div class="panel-section">
+      <div class="panel-title">Avatar Status</div>
+      <div class="avatar-status" id="avatarStatus">
+        <div class="status-dot"></div>
+        <span id="statusText">Warte auf Avatar-Erstellung…</span>
+      </div>
+      <div class="url-display" id="avatarUrl">Kein Avatar erstellt – starte den Editor links.</div>
+    </div>
+
+    <div class="panel-section">
+      <div class="panel-title">Stil-Vorlagen</div>
+      <div class="style-presets">
+        <div class="preset-card active" onclick="applyPreset(this,'realistic')">
+          <span class="preset-emoji">🧑</span>
+          <div class="preset-name">Realistisch</div>
+        </div>
+        <div class="preset-card" onclick="applyPreset(this,'anime')">
+          <span class="preset-emoji">🌸</span>
+          <div class="preset-name">Anime</div>
+        </div>
+        <div class="preset-card" onclick="applyPreset(this,'cyber')">
+          <span class="preset-emoji">🤖</span>
+          <div class="preset-name">Cyberpunk</div>
+        </div>
+        <div class="preset-card" onclick="applyPreset(this,'fantasy')">
+          <span class="preset-emoji">🧝</span>
+          <div class="preset-name">Fantasy</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="scroll-area">
+      <div class="panel-title" style="margin-bottom:12px">Exportieren</div>
+      <div class="export-options">
+
+        <button class="export-btn" onclick="exportGLB()">
+          <div class="export-icon" style="background:rgba(124,111,255,0.2)">📦</div>
+          <div>
+            <div class="export-label">GLB-Datei</div>
+            <div class="export-sub">3D-Modell für Unity, Blender</div>
+          </div>
+        </button>
+
+        <button class="export-btn" onclick="copyLink()">
+          <div class="export-icon" style="background:rgba(0,229,204,0.2)">🔗</div>
+          <div>
+            <div class="export-label">Avatar-Link kopieren</div>
+            <div class="export-sub">Für Web-Integration</div>
+          </div>
+        </button>
+
+        <button class="export-btn" onclick="exportPNG()">
+          <div class="export-icon" style="background:rgba(255,107,157,0.2)">🖼️</div>
+          <div>
+            <div class="export-label">Als PNG exportieren</div>
+            <div class="export-sub">Profilbild, Thumbnail</div>
+          </div>
+        </button>
+
+        <button class="export-btn" onclick="openInRPM()">
+          <div class="export-icon" style="background:rgba(255,180,50,0.2)">🌐</div>
+          <div>
+            <div class="export-label">In neuem Tab öffnen</div>
+            <div class="export-sub">Fullscreen-Modus</div>
+          </div>
+        </button>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="copy-feedback" id="copyFeedback">✓ Link kopiert!</div>
+
+<script>
+  const frame = document.getElementById('rpm-frame');
+  const loadingScreen = document.getElementById('loadingScreen');
+  const avatarUrlEl = document.getElementById('avatarUrl');
+  const statusText = document.getElementById('statusText');
+  let currentAvatarUrl = null;
+  let currentAvatarId = null;
+  let bodyType = 'fullbody';
+
+  // Hide loading after iframe loads
+  frame.addEventListener('load', () => {
+    setTimeout(() => {
+      loadingScreen.classList.add('hidden');
+    }, 1500);
+  });
+
+  // Subscribe to RPM messages
+  window.addEventListener('message', (event) => {
+    if (!event.data) return;
+
+    // Parse if string
+    let data = event.data;
+    if (typeof data === 'string') {
+      try { data = JSON.parse(data); } catch(e) { return; }
+    }
+
+    // RPM v1 events
+    if (data.source === 'readyplayerme') {
+      if (data.eventName === 'v1.frame.ready') {
+        subscribeToEvents();
+      }
+
+      if (data.eventName === 'v1.avatar.exported') {
+        const url = data.data?.url;
+        if (url) {
+          handleAvatarExport(url);
+        }
+      }
+
+      if (data.eventName === 'v1.user.set') {
+        statusText.textContent = 'Benutzer angemeldet ✓';
+      }
+    }
+
+    // Direct URL format from older RPM
+    if (typeof event.data === 'string' && event.data.includes('.glb')) {
+      handleAvatarExport(event.data);
+    }
+  });
+
+  function subscribeToEvents() {
+    frame.contentWindow?.postMessage(
+      JSON.stringify({ target: 'readyplayerme', type: 'subscribe', eventName: 'v1.**' }),
+      '*'
+    );
+  }
+
+  function handleAvatarExport(url) {
+    currentAvatarUrl = url;
+    // Extract ID from URL
+    const parts = url.split('/');
+    const glbFile = parts[parts.length - 1];
+    currentAvatarId = glbFile.replace('.glb', '');
+
+    avatarUrlEl.textContent = url;
+    avatarUrlEl.classList.add('has-url');
+    statusText.textContent = '✓ Avatar bereit — ID: ' + currentAvatarId.substring(0,12) + '…';
+  }
+
+  function switchTab(btn, type) {
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    bodyType = type === 'half' ? 'halfbody' : 'fullbody';
+    reloadFrame();
+  }
+
+  function reloadFrame() {
+    loadingScreen.classList.remove('hidden');
+    frame.src = `https://demo.readyplayer.me/avatar?frameApi&clearCache&bodyType=${bodyType}`;
+  }
+
+  function resetAvatar() {
+    currentAvatarUrl = null;
+    currentAvatarId = null;
+    avatarUrlEl.textContent = 'Kein Avatar erstellt – starte den Editor links.';
+    avatarUrlEl.classList.remove('has-url');
+    statusText.textContent = 'Warte auf Avatar-Erstellung…';
+    reloadFrame();
+  }
+
+  function selectCat(el) {
+    document.querySelectorAll('.cat-item').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+  }
+
+  function applyPreset(el, preset) {
+    document.querySelectorAll('.preset-card').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+    // Note: RPM handles style internally, this is a UI hint
+  }
+
+  function postMsg(action) {
+    // Attempt to send messages to iframe (RPM responds to some)
+    try {
+      frame.contentWindow?.postMessage(JSON.stringify({ target: 'readyplayerme', type: action }), '*');
+    } catch(e) {}
+  }
+
+  function exportAvatar() {
+    if (currentAvatarUrl) {
+      const a = document.createElement('a');
+      a.href = currentAvatarUrl;
+      a.download = 'mein-avatar.glb';
+      a.target = '_blank';
+      a.click();
+    } else {
+      alert('Bitte erstelle zuerst einen Avatar im Editor und klicke auf "Speichern".');
+    }
+  }
+
+  function exportGLB() { exportAvatar(); }
+
+  function copyLink() {
+    const url = currentAvatarUrl || 'https://models.readyplayer.me/demo-avatar.glb';
+    navigator.clipboard.writeText(url).then(() => {
+      const fb = document.getElementById('copyFeedback');
+      fb.classList.add('show');
+      setTimeout(() => fb.classList.remove('show'), 2000);
+    });
+  }
+
+  function exportPNG() {
+    if (currentAvatarId) {
+      const pngUrl = `https://api.readyplayer.me/v1/avatars/${currentAvatarId}.png?size=1024`;
+      window.open(pngUrl, '_blank');
+    } else {
+      alert('Bitte erstelle zuerst einen Avatar.');
+    }
+  }
+
+  function openInRPM() {
+    window.open('https://demo.readyplayer.me/avatar', '_blank');
+  }
+
+  function screenshot() {
+    alert('Screenshot: Nutze deinen Browser mit Strg+Shift+S oder das Betriebssystem-Screenshot-Tool.');
+  }
+</script>
+</body>
+</html>
